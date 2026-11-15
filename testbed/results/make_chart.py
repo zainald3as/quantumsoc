@@ -54,7 +54,6 @@ ax.set_ylim(0, 6800)
 ax.set_ylabel("Bytes")
 ax.legend(loc="upper left", frameon=False)
 
-# ---- SAVE (keep this at the very bottom) ----
 plt.tight_layout()
 plt.savefig("Figure22_benchmark.png", dpi=300)
 print("Chart saved as Figure22_benchmark.png")
