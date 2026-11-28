@@ -23,6 +23,7 @@ start_srv() { openssl s_server -accept "$1" -cert "$2" -key "$3" -tls1_3 -groups
 start_srv 4433 rsa_srv.crt     rsa_srv.key     x25519         "$CL"
 start_srv 4434 mldsa65_srv.crt mldsa65_srv.key mlkem768       "$PQ"
 start_srv 4435 mldsa65_srv.crt mldsa65_srv.key X25519MLKEM768 "$PQ"
+start_srv 4436 mldsa65_srv.crt mldsa65_srv.key x25519:X25519MLKEM768 "$PQ -serverpref"
 sleep 1
 
 # profile | port | key-exchange group | providers
@@ -30,6 +31,7 @@ CONFIGS=(
   "Classical|4433|x25519|$CL"
   "Post-Quantum|4434|mlkem768|$PQ"
   "Hybrid|4435|X25519MLKEM768|$PQ"
+  "Mixed|4436|X25519MLKEM768|$PQ"
 )
 
 while true; do
