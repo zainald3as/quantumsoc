@@ -4,7 +4,7 @@
 export PATH=/opt/oqs-provider/.local/bin:$PATH
 export LD_LIBRARY_PATH=/opt/oqs-provider/.local/lib64:/opt/oqs-provider/.local/lib
 export OPENSSL_MODULES=/opt/oqs-provider/_build/lib
-T=${1:-172.17.0.4}; N=${2:-10}
+T=${1:-10.10.2.10}; N=${2:-10}
 GT=/gt/ground_truth.csv
 SRC=$(hostname -i | awk '{print $1}')
 [ -f "$GT" ] || echo "start_utc,end_utc,attack_id,technique,src_ip,dst_ip,dst_port,attempts,label" > "$GT"

@@ -37,3 +37,8 @@ iptables -I INPUT 1 -s $INET -j DROP
 
 echo "QuantumSOC firewall policy applied:"
 iptables -L DOCKER-USER -n --line-numbers
+
+# --- 4. No NAT between our own segments: keep real source IPs visible to the sensor ---
+while iptables -t nat -D POSTROUTING -s 10.10.0.0/16 -d 10.10.0.0/16 -j RETURN 2>/dev/null; do :; done
+iptables -t nat -I POSTROUTING 1 -s 10.10.0.0/16 -d 10.10.0.0/16 -j RETURN
+echo "Inter-segment NAT exemption applied."
