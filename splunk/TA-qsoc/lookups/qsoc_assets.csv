@@ -7,3 +7,5 @@ port,service,role,policy,expected_pqc,sig
 4438,tls,Classical baseline (RSA-3072),classical,no,RSA-3072
 2222,ssh,PQ-capable SSH,pqc-preferred,yes,ssh-hostkey
 2223,ssh,SSH expected PQC (misconfigured classical),pqc-preferred,yes,ssh-hostkey
+4439,tls,Production nginx - default group list (OpenSSL 3.5),pqc-preferred,yes,ECDSA P-256
+4440,tls,Production nginx - hardened tuple config (OpenSSL 3.5),pqc-preferred,yes,ECDSA P-256

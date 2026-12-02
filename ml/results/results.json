@@ -1,53 +1,53 @@
 {
   "lab": {
-    "rows": 52164,
-    "benign": 2988,
-    "attack": 49176,
+    "rows": 69130,
+    "benign": 6066,
+    "attack": 63064,
     "IsolationForest": {
-      "TP": 931,
-      "FP": 16,
-      "FN": 48245,
-      "TN": 1180,
-      "recall": 0.0189,
-      "FPR": 0.0134,
-      "precision": 0.9831,
-      "F1": 0.0371,
-      "AUC": 0.9606
+      "TP": 993,
+      "FP": 256,
+      "FN": 62071,
+      "TN": 2171,
+      "recall": 0.0157,
+      "FPR": 0.1055,
+      "precision": 0.795,
+      "F1": 0.0309,
+      "AUC": 0.7809
     },
     "RandomForest": {
-      "TP": 48524,
-      "FP": 0,
-      "FN": 1,
-      "TN": 776,
-      "recall": 1.0,
-      "FPR": 0.0,
-      "precision": 1.0,
-      "F1": 1.0,
-      "AUC": 1.0
-    },
-    "RandomForest_conn_only": {
-      "TP": 48489,
-      "FP": 0,
+      "TP": 62364,
+      "FP": 13,
       "FN": 36,
-      "TN": 776,
-      "recall": 0.9993,
-      "FPR": 0.0,
-      "precision": 1.0,
+      "TN": 1994,
+      "recall": 0.9994,
+      "FPR": 0.0065,
+      "precision": 0.9998,
       "F1": 0.9996,
       "AUC": 1.0
     },
-    "QSOC_rules": {
-      "TP": 47094,
-      "FP": 0,
-      "FN": 2082,
-      "TN": 1196,
-      "recall": 0.9577,
-      "FPR": 0.0,
-      "precision": 1.0,
-      "F1": 0.9784,
-      "AUC": 0.9788
+    "RandomForest_conn_only": {
+      "TP": 62326,
+      "FP": 14,
+      "FN": 74,
+      "TN": 1993,
+      "recall": 0.9988,
+      "FPR": 0.007,
+      "precision": 0.9998,
+      "F1": 0.9993,
+      "AUC": 1.0
     },
-    "notes": "benign traffic = one scripted internal client; attacker-other rows (connectivity checks) are excluded from training but kept in testing"
+    "QSOC_rules": {
+      "TP": 59947,
+      "FP": 45,
+      "FN": 3117,
+      "TN": 2382,
+      "recall": 0.9506,
+      "FPR": 0.0185,
+      "precision": 0.9992,
+      "F1": 0.9743,
+      "AUC": 0.966
+    },
+    "notes": "benign traffic = three internal client personas (scripted mixed client, office/browser-like, legacy classical-only); attacker-other rows (connectivity checks) are excluded from training but kept in testing"
   },
   "cic": {
     "rows": 40010,

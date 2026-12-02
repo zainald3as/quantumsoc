@@ -6,7 +6,7 @@
 INET=10.10.1.0/24        # internet segment (scripted attacker)
 INTERNAL=10.10.3.0/24    # internal segment (clients)
 DMZ_HOST=10.10.2.10      # testbed TLS servers
-PORTS=2222:2223,4433:4438          # public TLS services
+PORTS=2222:2223,4433:4440          # public TLS services
 EXT_IF=enp0s8            # host-only network card (laptop + Kali)
 EXT_IP=192.168.56.10     # the VM's public address on that network
 EXTNET=192.168.56.0/24   # host-only network

@@ -24,7 +24,7 @@ os.makedirs(OUT, exist_ok=True)
 SEED = 42
 ATTACKERS = {"192.168.56.101", "10.10.1.66"}
 BENIGN = {"10.10.3.20", "10.10.3.21", "10.10.3.22"}   # three benign client personas
-PQC_PORTS, PQC_STRICT = {4434, 4435, 4436}, {4434, 4435}
+PQC_PORTS, PQC_STRICT = {4434, 4435, 4436, 4439, 4440}, {4434, 4435}   # from the asset lookup (qsoc_assets.csv)
 FAIL_ALERTS = {"handshake_failure", "protocol_version", "illegal_parameter", "decode_error"}
 
 
@@ -55,7 +55,7 @@ gt = gt[gt.src_ip.isin(ATTACKERS)].copy()
 EPOCH = pd.Timestamp("1970-01-01", tz="UTC")
 gt["s"] = (pd.to_datetime(gt.start_utc, utc=True) - EPOCH).dt.total_seconds() - 2
 gt["e"] = (pd.to_datetime(gt.end_utc, utc=True) - EPOCH).dt.total_seconds() + 5
-gt["aid"] = gt.attack_id.replace({"A3R2": "A3", "A10c": "A10"})
+gt["aid"] = gt.attack_id.replace({"A3R2": "A3", "A3N": "A3", "A10c": "A10", "A10b": "A10"})
 
 
 # label: benign client = benign; attacker rows inside a ground-truth window get that attack id;
@@ -88,7 +88,11 @@ for s in ["SF", "RSTO", "RSTR", "S1", "REJ", "OTH", "S2", "SH"]:
     F["state_" + s] = (z.conn_state.fillna("") == s).astype(int)
 
 # per-source behaviour over the previous 60 s and 600 s (causal: past only)
-failed = ((est == 0) | ((F.has_tls == 0) & (F.zero_client_bytes == 1))).astype(int).values
+# QSOC-07 counts the Suricata alerts it is built on: TLS failure alerts from 4434-4436 (SIDs 1000004-7)
+# and HelloRetryRequests from 4433-4436 (SID 1000003; Zeek ssl_history contains "j")
+fail_any = (est == 0) | ((F.has_tls == 0) & (F.zero_client_bytes == 1))
+hrr = z.ssl_history.fillna("").str.contains("j")
+failed = ((z.dport.isin({4434, 4435, 4436}) & fail_any) | (z.dport.isin({4433, 4434, 4435, 4436}) & hrr)).astype(int).values
 for win in (60, 600):
     cnt, fails, ports = np.zeros(len(z)), np.zeros(len(z)), np.zeros(len(z))
     buf = defaultdict(deque); nfail = defaultdict(int); pc = defaultdict(lambda: defaultdict(int))
@@ -114,7 +118,7 @@ rules = {
     "Suricata-1000004..7": port.isin(PQC_PORTS) & z.last_alert.isin(FAIL_ALERTS),
     "QSOC-07": (F.src_fail_600s >= 10) & (F.src_failports_600s >= 2),
     "QSOC-08": F.src_conn_600s >= 1000,
-    "QSOC-09": port.isin(PQC_PORTS) & (F.has_tls == 0) & (F.zero_client_bytes == 1) & (F.hist_reset == 1),
+    "QSOC-09": port.isin(PQC_PORTS) & (z.resp_bytes.fillna(0) == 0) & z.history.fillna("").str.startswith("Sh"),
     "QSOC-10": (F.curve_classical == 1) & ((z.orig_bytes.fillna(0) + z.resp_bytes.fillna(0)) > 1e6),
 }
 rule_flag = np.zeros(len(z), dtype=bool)
@@ -160,7 +164,7 @@ resA = {
     "RandomForest": metrics(y[rf_eval], z.rf_flag[rf_eval], rf_score[rf_eval]),
     "RandomForest_conn_only": metrics(y[rf_eval], z.rf2_flag[rf_eval], rf2_score[rf_eval]),
     "QSOC_rules": metrics(y[test_mask], z.rule_flag[test_mask]),
-    "notes": "benign traffic = one scripted internal client; attacker-other rows (connectivity checks) are excluded from training but kept in testing",
+    "notes": "benign traffic = three internal client personas (scripted mixed client, office/browser-like, legacy classical-only); attacker-other rows (connectivity checks) are excluded from training but kept in testing",
 }
 per = []
 for t, g in z[test_mask].groupby("technique"):
