@@ -1,12 +1,12 @@
 {
   "title": "QuantumSOC — Post-Quantum Operations",
-  "description": "QuantumSOC capstone SOC dashboard (Zain Alda'as & Zahra Ibrahim)",
+  "description": "QuantumSOC capstone SOC dashboard v2 (Zain Alda'as & Zahra Ibrahim): nginx, QUIC, cases, certificates, egress",
   "dataSources": {
     "ds_pqc_share": {
       "type": "ds.search",
       "name": "ds_pqc_share",
       "options": {
-        "query": "index=qsoc sourcetype=zeek:ssl sensor=dmz established=\"true\"\n| eval p=if(match(curve,\"MLKEM\"),1,0) | stats avg(p) as share | eval share=round(share*100,1)",
+        "query": "index=qsoc sourcetype=zeek:ssl sensor=dmz curve=*\n| eval p=if(match(curve,\"MLKEM\"),1,0) | stats avg(p) as share | eval share=round(share*100,1)",
         "queryParameters": {
           "earliest": "$global_time.earliest$",
           "latest": "$global_time.latest$"
@@ -17,7 +17,7 @@
       "type": "ds.search",
       "name": "ds_downgrades",
       "options": {
-        "query": "index=qsoc sourcetype=zeek:notice sensor=dmz note IN (\"QSOC::PQC_Downgrade\",\"QSOC::SSH_PQC_Downgrade\") p IN (4434,4435,4436,2222,2223) | stats count",
+        "query": "index=qsoc sourcetype=zeek:notice sensor=dmz note IN (\"QSOC::PQC_Downgrade\",\"QSOC::SSH_PQC_Downgrade\")\n| lookup qsoc_assets port AS p OUTPUT expected_pqc | where expected_pqc=\"yes\" | stats count",
         "queryParameters": {
           "earliest": "$global_time.earliest$",
           "latest": "$global_time.latest$"
@@ -134,6 +134,61 @@
         }
       }
     },
+    "ds_open_cases": {
+      "type": "ds.search",
+      "name": "ds_open_cases",
+      "options": {
+        "query": "index=qsoc sourcetype=qsoc:case earliest=-30d\n| stats latest(status) as status by case_id | where status!=\"closed\" | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_cases": {
+      "type": "ds.search",
+      "name": "ds_cases",
+      "options": {
+        "query": "index=qsoc sourcetype=qsoc:case earliest=-30d\n| stats latest(status) as status max(alert_count) as alerts latest(_time) as updated by case_id alert severity attacker target\n| convert ctime(updated) | sort - updated | head 8",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_certs": {
+      "type": "ds.search",
+      "name": "ds_certs",
+      "options": {
+        "query": "index=qsoc sourcetype=qsoc:cert status=ok depth=0 earliest=-30d\n| stats latest(sig_alg) as signature latest(key_bits) as bits latest(pqc_sig) as pqc_sig by port\n| lookup qsoc_assets port OUTPUT role expected_pqc\n| eval status=case(pqc_sig=\"true\",\"PQC signature (ML-DSA)\", expected_pqc=\"yes\",\"Classical on PQC server (QSOC-12)\", true(),\"Classical by policy\")\n| table port role signature bits status | sort port",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_egress_share": {
+      "type": "ds.search",
+      "name": "ds_egress_share",
+      "options": {
+        "query": "index=qsoc sourcetype=qsoc:egress scan_version=2 reachable=true earliest=-90d\n| stats latest(pqc_hybrid) as pqc by site\n| stats count as sites sum(eval(if(pqc=\"true\",1,0))) as pqc_sites | eval share=round(100*pqc_sites/sites,1) | fields share",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_egress_missing": {
+      "type": "ds.search",
+      "name": "ds_egress_missing",
+      "options": {
+        "query": "index=qsoc sourcetype=qsoc:egress scan_version=2 reachable=true earliest=-90d\n| stats latest(pqc_hybrid) as pqc latest(tls_version) as tls latest(run) as last_scan by site\n| where pqc=\"false\" | eval reason=if(tls=\"TLSv1.2\",\"TLS 1.2 only: no hybrid possible\",\"TLS 1.3 but classical key exchange\")\n| table site tls reason last_scan | sort tls site",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
     "ds_outbound": {
       "type": "ds.search",
       "name": "ds_outbound",
@@ -150,17 +205,9 @@
     "viz_header": {
       "type": "splunk.markdown",
       "options": {
-        "markdown": "Live post-quantum posture, downgrade detection and quantum readiness  ·  Zeek + Suricata + QSOC-01…11",
+        "markdown": "Live post-quantum posture, downgrade detection, response and quantum readiness  ·  Zeek + Suricata + QSOC-01…12 + SOAR-lite",
         "fontColor": "#666666",
         "fontSize": "default"
-      }
-    },
-    "viz_toggle": {
-      "type": "splunk.markdown",
-      "options": {
-        "markdown": "[Dark view →](/en-US/app/search/quantumsoc_dark)",
-        "fontColor": "#191919",
-        "fontSize": "large"
       }
     },
     "viz_pqc": {
@@ -172,11 +219,25 @@
       "options": {
         "backgroundColor": "#FFFFFF",
         "majorColor": "#191919",
-        "underLabel": "of established DMZ TLS sessions used ML-KEM",
+        "underLabel": "of DMZ TLS + QUIC sessions used ML-KEM",
         "trendDisplay": "off",
         "sparklineDisplay": "off",
         "unit": "%",
         "unitPosition": "after"
+      }
+    },
+    "viz_cases": {
+      "type": "splunk.singlevalue",
+      "title": "Open SOC cases",
+      "dataSources": {
+        "primary": "ds_open_cases"
+      },
+      "options": {
+        "backgroundColor": "#FFFFFF",
+        "majorColor": "#191919",
+        "underLabel": "SOAR-lite cases not yet closed (last 30 days)",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off"
       }
     },
     "viz_dg": {
@@ -383,6 +444,68 @@
         "showInternalFields": false
       },
       "description": "Egress sensor, internal clients"
+    },
+    "viz_sec2": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "### Response, certificate inventory and egress\nSOAR-lite cases, active certificate scan (TLS 1.3 hides certificates from sensors) and the weekly egress PQC scan.",
+        "fontColor": "#191919"
+      }
+    },
+    "viz_case_tbl": {
+      "type": "splunk.table",
+      "title": "Case queue (SOAR-lite)",
+      "dataSources": {
+        "primary": "ds_cases"
+      },
+      "options": {
+        "backgroundColor": "#FFFFFF",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "opened → contained → pending-review / needs-analyst"
+    },
+    "viz_certs": {
+      "type": "splunk.table",
+      "title": "Server certificates (QSOC-12)",
+      "dataSources": {
+        "primary": "ds_certs"
+      },
+      "options": {
+        "backgroundColor": "#FFFFFF",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "Latest active scan, leaf certificate"
+    },
+    "viz_egress": {
+      "type": "splunk.singlevalue",
+      "title": "Popular sites delivering hybrid PQC",
+      "dataSources": {
+        "primary": "ds_egress_share"
+      },
+      "options": {
+        "backgroundColor": "#FFFFFF",
+        "majorColor": "#191919",
+        "underLabel": "reachable sites in the latest weekly egress scan",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "unit": "%",
+        "unitPosition": "after"
+      }
+    },
+    "viz_egress_tbl": {
+      "type": "splunk.table",
+      "title": "Sites still classical",
+      "dataSources": {
+        "primary": "ds_egress_missing"
+      },
+      "options": {
+        "backgroundColor": "#FFFFFF",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "From the internal network (weekly scan)"
     }
   },
   "inputs": {
@@ -424,6 +547,14 @@
           {
             "label": "4438 – RSA-3072",
             "value": "4438"
+          },
+          {
+            "label": "4439 – nginx colon list",
+            "value": "4439"
+          },
+          {
+            "label": "4440 – nginx tuple list",
+            "value": "4440"
           }
         ]
       }
@@ -445,7 +576,7 @@
     "type": "absolute",
     "options": {
       "width": 1440,
-      "height": 1685,
+      "height": 2430,
       "display": "auto-scale",
       "backgroundColor": "#F4F6FA"
     },
@@ -456,18 +587,8 @@
         "position": {
           "x": 20,
           "y": 20,
-          "w": 1150,
+          "w": 1400,
           "h": 50
-        }
-      },
-      {
-        "item": "viz_toggle",
-        "type": "block",
-        "position": {
-          "x": 1210,
-          "y": 15,
-          "w": 210,
-          "h": 55
         }
       },
       {
@@ -476,7 +597,7 @@
         "position": {
           "x": 20,
           "y": 90,
-          "w": 340,
+          "w": 264,
           "h": 140
         }
       },
@@ -484,9 +605,9 @@
         "item": "viz_dg",
         "type": "block",
         "position": {
-          "x": 380,
+          "x": 304,
           "y": 90,
-          "w": 340,
+          "w": 264,
           "h": 140
         }
       },
@@ -494,9 +615,9 @@
         "item": "viz_alerts",
         "type": "block",
         "position": {
-          "x": 740,
+          "x": 588,
           "y": 90,
-          "w": 340,
+          "w": 264,
           "h": 140
         }
       },
@@ -504,9 +625,19 @@
         "item": "viz_hndl",
         "type": "block",
         "position": {
-          "x": 1100,
+          "x": 872,
           "y": 90,
-          "w": 320,
+          "w": 264,
+          "h": 140
+        }
+      },
+      {
+        "item": "viz_cases",
+        "type": "block",
+        "position": {
+          "x": 1156,
+          "y": 90,
+          "w": 264,
           "h": 140
         }
       },
@@ -607,6 +738,56 @@
           "x": 960,
           "y": 1345,
           "w": 460,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_sec2",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 1685,
+          "w": 1400,
+          "h": 60
+        }
+      },
+      {
+        "item": "viz_case_tbl",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 1750,
+          "w": 840,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_certs",
+        "type": "block",
+        "position": {
+          "x": 880,
+          "y": 1750,
+          "w": 540,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_egress",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 2090,
+          "w": 340,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_egress_tbl",
+        "type": "block",
+        "position": {
+          "x": 380,
+          "y": 2090,
+          "w": 1040,
           "h": 320
         }
       }

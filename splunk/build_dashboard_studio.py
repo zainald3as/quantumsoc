@@ -25,9 +25,10 @@ THEMES = {
 T = {"earliest": "$global_time.earliest$", "latest": "$global_time.latest$"}
 
 SEARCHES = {
-    "ds_pqc_share": """index=qsoc sourcetype=zeek:ssl sensor=dmz established="true"
+    "ds_pqc_share": """index=qsoc sourcetype=zeek:ssl sensor=dmz curve=*
 | eval p=if(match(curve,"MLKEM"),1,0) | stats avg(p) as share | eval share=round(share*100,1)""",
-    "ds_downgrades": """index=qsoc sourcetype=zeek:notice sensor=dmz note IN ("QSOC::PQC_Downgrade","QSOC::SSH_PQC_Downgrade") p IN (4434,4435,4436,2222,2223) | stats count""",
+    "ds_downgrades": """index=qsoc sourcetype=zeek:notice sensor=dmz note IN ("QSOC::PQC_Downgrade","QSOC::SSH_PQC_Downgrade")
+| lookup qsoc_assets port AS p OUTPUT expected_pqc | where expected_pqc="yes" | stats count""",
     "ds_alerts": """index=_internal sourcetype=scheduler savedsearch_name="QSOC-*" result_count>0 | stats count""",
     "ds_hndl": """index=qsoc sensor=dmz (sourcetype=zeek:conn OR sourcetype=zeek:ssl)
 | stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r by uid
@@ -58,6 +59,23 @@ SEARCHES = {
 | stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r values(id.resp_p) as port by uid
 | where kex="Classical" | stats count as sessions sum(eval(o+r)) as bytes by port
 | eval classical_MB=round(bytes/1000000,2) | fields port sessions classical_MB | sort - classical_MB""",
+    "ds_open_cases": """index=qsoc sourcetype=qsoc:case earliest=-30d
+| stats latest(status) as status by case_id | where status!="closed" | stats count""",
+    "ds_cases": """index=qsoc sourcetype=qsoc:case earliest=-30d
+| stats latest(status) as status max(alert_count) as alerts latest(_time) as updated by case_id alert severity attacker target
+| convert ctime(updated) | sort - updated | head 8""",
+    "ds_certs": """index=qsoc sourcetype=qsoc:cert status=ok depth=0 earliest=-30d
+| stats latest(sig_alg) as signature latest(key_bits) as bits latest(pqc_sig) as pqc_sig by port
+| lookup qsoc_assets port OUTPUT role expected_pqc
+| eval status=case(pqc_sig="true","PQC signature (ML-DSA)", expected_pqc="yes","Classical on PQC server (QSOC-12)", true(),"Classical by policy")
+| table port role signature bits status | sort port""",
+    "ds_egress_share": """index=qsoc sourcetype=qsoc:egress scan_version=2 reachable=true earliest=-90d
+| stats latest(pqc_hybrid) as pqc by site
+| stats count as sites sum(eval(if(pqc="true",1,0))) as pqc_sites | eval share=round(100*pqc_sites/sites,1) | fields share""",
+    "ds_egress_missing": """index=qsoc sourcetype=qsoc:egress scan_version=2 reachable=true earliest=-90d
+| stats latest(pqc_hybrid) as pqc latest(tls_version) as tls latest(run) as last_scan by site
+| where pqc="false" | eval reason=if(tls="TLSv1.2","TLS 1.2 only: no hybrid possible","TLS 1.3 but classical key exchange")
+| table site tls reason last_scan | sort tls site""",
     "ds_outbound": """index=qsoc sourcetype=zeek:ssl sensor="internal-egress" isnotnull(server_name)
 | stats count as sessions latest(curve) as key_exchange by server_name
 | eval posture=if(match(key_exchange,"MLKEM"),"PQC hybrid","Classical") | sort posture server_name""",
@@ -89,11 +107,10 @@ def build(name, c):
 
     viz = {
         "viz_header": {"type": "splunk.markdown", "options": {
-            "markdown": "Live post-quantum posture, downgrade detection and quantum readiness  ·  Zeek + Suricata + QSOC-01…11",
+            "markdown": "Live post-quantum posture, downgrade detection, response and quantum readiness  ·  Zeek + Suricata + QSOC-01…12 + SOAR-lite",
             "fontColor": c["ink2"], "fontSize": "default"}},
-        "viz_toggle": {"type": "splunk.markdown", "options": {
-            "markdown": f"[{c['other_label']} →]({APP}{c['other_id']})", "fontColor": c["ink"], "fontSize": "large"}},
-        "viz_pqc": single("ds_pqc_share", "PQC-protected sessions", "of established DMZ TLS sessions used ML-KEM", "%"),
+        "viz_pqc": single("ds_pqc_share", "PQC-protected sessions", "of DMZ TLS + QUIC sessions used ML-KEM", "%"),
+        "viz_cases": single("ds_open_cases", "Open SOC cases", "SOAR-lite cases not yet closed (last 30 days)"),
         "viz_dg": single("ds_downgrades", "Silent downgrades on PQC servers", "client offered PQC, server chose classical (TLS + SSH)"),
         "viz_alerts": single("ds_alerts", "QSOC alert firings", "scheduled runs that returned results"),
         "viz_hndl": single("ds_hndl", "HNDL exposure", "carried over classical key exchange", "MB"),
@@ -122,24 +139,34 @@ def build(name, c):
         "viz_attackers": table("ds_attackers", "Top attacking sources"),
         "viz_hndl_srv": table("ds_hndl_server", "HNDL exposure by server", "Classical sessions and data volume"),
         "viz_outbound": table("ds_outbound", "Outbound posture — real websites", "Egress sensor, internal clients"),
+        "viz_sec2": {"type": "splunk.markdown", "options": {
+            "markdown": "### Response, certificate inventory and egress\nSOAR-lite cases, active certificate scan (TLS 1.3 hides certificates from sensors) and the weekly egress PQC scan.",
+            "fontColor": c["ink"]}},
+        "viz_case_tbl": table("ds_cases", "Case queue (SOAR-lite)", "opened → contained → pending-review / needs-analyst"),
+        "viz_certs": table("ds_certs", "Server certificates (QSOC-12)", "Latest active scan, leaf certificate"),
+        "viz_egress": single("ds_egress_share", "Popular sites delivering hybrid PQC", "reachable sites in the latest weekly egress scan", "%"),
+        "viz_egress_tbl": table("ds_egress_missing", "Sites still classical", "From the internal network (weekly scan)"),
     }
 
     W = 1440
     pos = [
-        ("viz_header", 20, 20, 1150, 50), ("viz_toggle", 1210, 15, 210, 55),
-        ("viz_pqc", 20, 90, 340, 140), ("viz_dg", 380, 90, 340, 140),
-        ("viz_alerts", 740, 90, 340, 140), ("viz_hndl", 1100, 90, 320, 140),
+        ("viz_header", 20, 20, 1400, 50),
+        ("viz_pqc", 20, 90, 264, 140), ("viz_dg", 304, 90, 264, 140), ("viz_alerts", 588, 90, 264, 140),
+        ("viz_hndl", 872, 90, 264, 140), ("viz_cases", 1156, 90, 264, 140),
         ("viz_ready_bar", 20, 250, 640, 330), ("viz_ready_tbl", 680, 250, 740, 330),
         ("viz_kex_time", 20, 600, 700, 320), ("viz_alert_time", 740, 600, 680, 320),
         ("viz_server_title", 20, 940, 1400, 60),
         ("viz_server_kex", 20, 1005, 460, 320), ("viz_server_events", 500, 1005, 920, 320),
         ("viz_attackers", 20, 1345, 460, 320), ("viz_hndl_srv", 500, 1345, 440, 320), ("viz_outbound", 960, 1345, 460, 320),
+        ("viz_sec2", 20, 1685, 1400, 60),
+        ("viz_case_tbl", 20, 1750, 840, 320), ("viz_certs", 880, 1750, 540, 320),
+        ("viz_egress", 20, 2090, 340, 320), ("viz_egress_tbl", 380, 2090, 1040, 320),
     ]
     structure = [{"item": k, "type": "block", "position": {"x": x, "y": y, "w": w, "h": h}} for k, x, y, w, h in pos]
 
     return {
         "title": "QuantumSOC — Post-Quantum Operations",
-        "description": "QuantumSOC capstone SOC dashboard (Zain Alda'as & Zahra Ibrahim)",
+        "description": "QuantumSOC capstone SOC dashboard v2 (Zain Alda'as & Zahra Ibrahim): nginx, QUIC, cases, certificates, egress",
         "dataSources": ds,
         "visualizations": viz,
         "inputs": {
@@ -149,11 +176,12 @@ def build(name, c):
                              "options": {"token": "sel_port", "defaultValue": "4436", "items": [
                                  {"label": f"{p} – {n}", "value": str(p)} for p, n in
                                  [(4435, "Hybrid"), (4434, "Pure ML-KEM"), (4436, "Mixed"), (4433, "RSA-2048"),
-                                  (4437, "ECDSA P-256"), (4438, "RSA-3072")]]}},
+                                  (4437, "ECDSA P-256"), (4438, "RSA-3072"),
+                                  (4439, "nginx colon list"), (4440, "nginx tuple list")]]}},
         },
         "defaults": {"dataSources": {"ds.search": {"options": {"queryParameters": T}}}},
         "layout": {"type": "absolute",
-                   "options": {"width": W, "height": 1685, "display": "auto-scale", "backgroundColor": c["bg"]},
+                   "options": {"width": W, "height": 2430, "display": "auto-scale", "backgroundColor": c["bg"]},
                    "structure": structure,
                    "globalInputs": ["input_time", "input_server"]},
     }
