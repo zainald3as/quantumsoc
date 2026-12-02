@@ -1,0 +1,6 @@
+# TLS-inspecting proxy as commonly deployed today: Ubuntu 24.04 LTS, Squid + OpenSSL 3.0 (no ML-KEM)
+FROM ubuntu:24.04
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squid-openssl openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["bash", "/entrypoint.sh"]

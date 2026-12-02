@@ -1,0 +1,6 @@
+# Same proxy on a current distribution: Debian 13, Squid + OpenSSL 3.5 (ML-KEM built in)
+FROM debian:trixie
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends squid-openssl openssl ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY entrypoint.sh /entrypoint.sh
+ENTRYPOINT ["bash", "/entrypoint.sh"]
