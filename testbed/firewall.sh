@@ -7,6 +7,7 @@ INET=10.10.1.0/24        # internet segment (scripted attacker)
 INTERNAL=10.10.3.0/24    # internal segment (clients)
 DMZ_HOST=10.10.2.10      # testbed TLS servers
 PORTS=2222:2223,4433:4440          # public TLS services
+UPORTS=4439:4440                   # public QUIC / HTTP/3 services (UDP)
 EXT_IF=enp0s8            # host-only network card (laptop + Kali)
 EXT_IP=192.168.56.10     # the VM's public address on that network
 EXTNET=192.168.56.0/24   # host-only network
@@ -18,6 +19,9 @@ iptables -A DOCKER-USER -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 iptables -A DOCKER-USER -s $INET     -d $DMZ_HOST -p tcp -m multiport --dports $PORTS -m conntrack --ctstate NEW -j ACCEPT
 iptables -A DOCKER-USER -s $INTERNAL -d $DMZ_HOST -p tcp -m multiport --dports $PORTS -m conntrack --ctstate NEW -j ACCEPT
 iptables -A DOCKER-USER -s $EXTNET   -d $DMZ_HOST -p tcp -m multiport --dports $PORTS -m conntrack --ctstate NEW -j ACCEPT
+iptables -A DOCKER-USER -s $INET     -d $DMZ_HOST -p udp -m multiport --dports $UPORTS -m conntrack --ctstate NEW -j ACCEPT
+iptables -A DOCKER-USER -s $INTERNAL -d $DMZ_HOST -p udp -m multiport --dports $UPORTS -m conntrack --ctstate NEW -j ACCEPT
+iptables -A DOCKER-USER -s $EXTNET   -d $DMZ_HOST -p udp -m multiport --dports $UPORTS -m conntrack --ctstate NEW -j ACCEPT
 iptables -A DOCKER-USER -s $ADMIN -j RETURN
 iptables -A DOCKER-USER -s $INET -j DROP
 iptables -A DOCKER-USER -s $EXTNET -j DROP
@@ -29,6 +33,10 @@ RAW_RULES=(
   "-s $DMZ_HOST -d $INET     -p tcp -m multiport --sports $PORTS -j ACCEPT"
   "-s $INTERNAL -d $DMZ_HOST -p tcp -m multiport --dports $PORTS -j ACCEPT"
   "-s $DMZ_HOST -d $INTERNAL -p tcp -m multiport --sports $PORTS -j ACCEPT"
+  "-s $INET     -d $DMZ_HOST -p udp -m multiport --dports $UPORTS -j ACCEPT"
+  "-s $DMZ_HOST -d $INET     -p udp -m multiport --sports $UPORTS -j ACCEPT"
+  "-s $INTERNAL -d $DMZ_HOST -p udp -m multiport --dports $UPORTS -j ACCEPT"
+  "-s $DMZ_HOST -d $INTERNAL -p udp -m multiport --sports $UPORTS -j ACCEPT"
 )
 for r in "${RAW_RULES[@]}"; do
   while iptables -t raw -D PREROUTING $r 2>/dev/null; do :; done
@@ -53,6 +61,9 @@ iptables -t nat -I POSTROUTING 1 -s 10.10.0.0/16 -d 10.10.0.0/16 -j RETURN
 DNAT_RULE="-i $EXT_IF -d $EXT_IP -p tcp -m multiport --dports $PORTS -j DNAT --to-destination $DMZ_HOST"
 while iptables -t nat -D PREROUTING $DNAT_RULE 2>/dev/null; do :; done
 iptables -t nat -I PREROUTING 1 $DNAT_RULE
+UDNAT_RULE="-i $EXT_IF -d $EXT_IP -p udp -m multiport --dports $UPORTS -j DNAT --to-destination $DMZ_HOST"
+while iptables -t nat -D PREROUTING $UDNAT_RULE 2>/dev/null; do :; done
+iptables -t nat -I PREROUTING 1 $UDNAT_RULE
 
-echo "QuantumSOC firewall policy v2 applied:"
+echo "QuantumSOC firewall policy v2 (+QUIC) applied:"
 iptables -L DOCKER-USER -n --line-numbers
