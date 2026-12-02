@@ -1,0 +1,6 @@
+# Add under "vars:" in suricata.yaml (example values from the QuantumSOC lab)
+vars:
+  address-groups:
+    QSOC_PQC_SERVERS: "[10.10.2.10]"
+  port-groups:
+    QSOC_PQC_PORTS: "[4434,4435,4436,4439,4440,443]"

@@ -1,0 +1,21 @@
+title: TLS Handshake Flood Against a Post-Quantum Endpoint
+id: e7bf2108-451e-4880-be31-01387de54ab8
+status: experimental
+description: One source opened 1000 or more TLS sessions to PQC servers in 10 minutes (handshake-exhaustion attempt).
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.impact
+    - attack.t1499.002
+correlation:
+    type: event_count
+    rules:
+        - qsoc_tls_session_to_pqc_endpoint
+    group-by:
+        - id.orig_h
+    timespan: 10m
+    condition:
+        gte: 1000
+falsepositives:
+    - Load balancers and health checks (exclude their addresses)
+level: high

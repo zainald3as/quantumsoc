@@ -1,0 +1,25 @@
+title: Silent Post-Quantum TLS Downgrade (Offered PQC, Negotiated Classical)
+id: 9bb19189-8491-4d40-90b9-fbf41c5c8499
+status: experimental
+description: |
+    The client offered an ML-KEM or hybrid ML-KEM group in its ClientHello but the server negotiated a classical group.
+    Requires the zeek-qsoc-pqc package, which compares the offer with the result and raises QSOC::PQC_Downgrade.
+    Configure expected_pqc_hosts/expected_pqc_ports in the package, otherwise every classical server raises it
+    (modern clients offer hybrid ML-KEM to all servers).
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+    - attack.t1562.010
+logsource:
+    product: zeek
+    service: notice
+detection:
+    selection:
+        note: 'QSOC::PQC_Downgrade'
+    condition: selection
+falsepositives:
+    - Servers that are expected to be classical but are not excluded through the package's asset scoping
+level: high

@@ -1,0 +1,24 @@
+title: Post-Quantum Fallback (Silent Aborts Followed by a Classical Session)
+id: 9c100fb9-629d-4285-99f0-814219c54da0
+status: experimental
+description: |
+    The same client had silent aborts and a successful classical session on the same PQC server within 10 minutes:
+    the hybrid attempt was blocked and the client fell back to classical without anyone choosing it.
+    The QuantumSOC Splunk version also requires at least 3 aborts; Sigma temporal correlations do not support counts per rule.
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+    - attack.t1562.010
+correlation:
+    type: temporal
+    rules:
+        - qsoc_silent_abort_on_pqc_endpoint
+        - qsoc_classical_on_pqc_endpoint
+    group-by:
+        - id.orig_h
+        - id.resp_p
+    timespan: 10m
+falsepositives:
+    - A client that retried after an unrelated network outage
+level: high

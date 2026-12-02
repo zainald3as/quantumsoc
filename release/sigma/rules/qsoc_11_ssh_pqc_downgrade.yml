@@ -1,0 +1,21 @@
+title: Silent Post-Quantum SSH Downgrade (Offered PQC KEX, Negotiated Classical)
+id: 4107da6b-a6ec-4e87-be3c-8a3279aca4da
+status: experimental
+description: The SSH client offered a post-quantum key exchange (mlkem768x25519 or sntrup761x25519) but the server negotiated a classical one. Requires the zeek-qsoc-pqc package.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+    - attack.t1562.010
+logsource:
+    product: zeek
+    service: notice
+detection:
+    selection:
+        note: 'QSOC::SSH_PQC_Downgrade'
+    condition: selection
+falsepositives:
+    - Legacy SSH servers not yet migrated (OpenSSH older than 9.0)
+level: high

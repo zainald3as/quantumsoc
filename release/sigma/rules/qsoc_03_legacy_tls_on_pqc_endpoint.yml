@@ -1,0 +1,30 @@
+title: Legacy TLS Version on a Post-Quantum Endpoint
+id: e338c378-493d-4465-a270-36ff4e445dd4
+status: experimental
+description: TLS 1.2 or older cannot carry the TLS 1.3 hybrid key exchange, so a session to a PQC endpoint with an older version is a downgrade path.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+    - attack.t1562.010
+logsource:
+    product: zeek
+    service: ssl
+detection:
+    selection:
+        version:
+            - 'TLSv12'
+            - 'TLSv11'
+            - 'TLSv10'
+        id.resp_p:
+            - 4434
+            - 4435
+            - 4436
+            - 4439
+            - 4440
+    condition: selection
+falsepositives:
+    - Old clients still allowed by policy
+level: medium

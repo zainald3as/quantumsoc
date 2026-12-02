@@ -1,0 +1,27 @@
+title: Failed TLS Handshake on a Post-Quantum Endpoint
+id: f4a1501b-1299-4128-8893-65af17373e4e
+name: qsoc_failed_handshake_on_pqc_endpoint
+status: experimental
+description: A TLS handshake to a PQC server did not complete (unsupported group, malformed key share, legacy version). Base rule for the reconnaissance correlation QSOC-07.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.reconnaissance
+logsource:
+    product: zeek
+    service: ssl
+detection:
+    selection:
+        established: 'false'
+        id.resp_p:
+            - 4434
+            - 4435
+            - 4436
+            - 4439
+            - 4440
+    condition: selection
+falsepositives:
+    - Misconfigured legacy clients
+level: low

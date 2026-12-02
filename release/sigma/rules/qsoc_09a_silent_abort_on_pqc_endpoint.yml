@@ -1,0 +1,28 @@
+title: Silent TLS Abort on a Post-Quantum Endpoint
+id: 0c12b9c6-bf7d-4aa5-9e32-cddf249abccd
+name: qsoc_silent_abort_on_pqc_endpoint
+status: experimental
+description: The client opened TCP and sent data but the PQC server never answered (resp_bytes 0), for example a large hybrid ClientHello dropped by a middlebox. On its own it is noisy; see the correlation rule QSOC-09.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+logsource:
+    product: zeek
+    service: conn
+detection:
+    selection:
+        resp_bytes: 0
+        history|startswith: 'Sh'
+        id.resp_p:
+            - 4434
+            - 4435
+            - 4436
+            - 4439
+            - 4440
+    condition: selection
+falsepositives:
+    - Network outages and port scans
+level: low

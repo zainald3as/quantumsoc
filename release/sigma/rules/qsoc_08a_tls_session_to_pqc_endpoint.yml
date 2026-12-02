@@ -1,0 +1,24 @@
+title: TLS Session to a Post-Quantum Endpoint
+id: 3f5252c8-9afe-4255-951c-06a64ceb2a73
+name: qsoc_tls_session_to_pqc_endpoint
+status: experimental
+description: Any TLS session to a PQC server. Base rule for the handshake-flood correlation QSOC-08.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+logsource:
+    product: zeek
+    service: ssl
+detection:
+    selection:
+        id.resp_p:
+            - 4434
+            - 4435
+            - 4436
+            - 4439
+            - 4440
+    condition: selection
+falsepositives:
+    - Normal traffic (this rule is only used inside a correlation)
+level: informational

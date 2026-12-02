@@ -1,0 +1,28 @@
+(version IN ("TLSv12", "TLSv11", "TLSv10")) (id.resp_p IN (4434, 4435, 4436, 4439, 4440))
+
+note="QSOC::PQC_Downgrade"
+
+note="QSOC::SSH_PQC_Downgrade"
+
+established="false" (id.resp_p IN (4434, 4435, 4436, 4439, 4440))
+
+| bin _time span=10m
+| stats dc(id.resp_p) as value_count by _time id.orig_h
+
+| search value_count >= 2
+
+id.resp_p IN (4434, 4435, 4436, 4439, 4440)
+
+| bin _time span=10m
+| stats count as event_count by _time id.orig_h
+
+| search event_count >= 1000
+
+| multisearch
+[ search resp_bytes=0 history="Sh*" (id.resp_p IN (4434, 4435, 4436, 4439, 4440)) | eval event_type="qsoc_silent_abort_on_pqc_endpoint" ]
+[ search established="true" (id.resp_p IN (4434, 4435, 4436, 4439, 4440)) NOT curve="*MLKEM*" | eval event_type="qsoc_classical_on_pqc_endpoint" ]
+
+| bin _time span=10m
+| stats dc(event_type) as event_type_count by _time id.orig_h id.resp_p
+
+| search event_type_count >= 2

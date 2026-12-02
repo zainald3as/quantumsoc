@@ -1,0 +1,32 @@
+title: Classical TLS Key Exchange on a Post-Quantum Endpoint
+id: c4b2ef56-c3a6-43c4-9269-8d6de87476d3
+name: qsoc_classical_on_pqc_endpoint
+status: experimental
+description: |
+    A TLS session to a server that should deliver post-quantum protection completed with a classical key exchange.
+    Edit the port list (or replace it with your PQC server addresses) to match your asset inventory.
+references:
+    - https://github.com/zainald3as/quantumsoc
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.defense-evasion
+    - attack.t1562.010
+logsource:
+    product: zeek
+    service: ssl
+detection:
+    selection:
+        established: 'true'
+        id.resp_p:
+            - 4434
+            - 4435
+            - 4436
+            - 4439
+            - 4440
+    filter_pqc:
+        curve|contains: 'MLKEM'
+    condition: selection and not filter_pqc
+falsepositives:
+    - Legacy clients that cannot offer ML-KEM (policy decision, not an attack)
+level: medium

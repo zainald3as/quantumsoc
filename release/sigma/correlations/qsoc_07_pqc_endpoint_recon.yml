@@ -1,0 +1,22 @@
+title: Post-Quantum Endpoint Reconnaissance (Failed Handshakes Across Ports)
+id: 6e6fbf64-8d00-4e1d-b5b5-4a8deb94a22e
+status: experimental
+description: One source caused failed TLS handshakes on two or more PQC ports within 10 minutes, as seen with TLS group enumeration (nmap ssl-enum-ciphers, testssl.sh) and key-share fuzzing.
+author: Zain Aldaas, Zahra Ibrahim (QuantumSOC, RIT Dubai)
+date: 2026-12-02
+tags:
+    - attack.reconnaissance
+    - attack.t1595.002
+correlation:
+    type: value_count
+    rules:
+        - qsoc_failed_handshake_on_pqc_endpoint
+    group-by:
+        - id.orig_h
+    timespan: 10m
+    condition:
+        field: id.resp_p
+        gte: 2
+falsepositives:
+    - Authorised vulnerability scanners
+level: medium
