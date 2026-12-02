@@ -1,0 +1,9 @@
+port,service,role,policy,expected_pqc,sig
+4433,tls,Classical baseline (RSA-2048),classical,no,RSA-2048
+4434,tls,Pure ML-KEM service,pqc-only,yes,ML-DSA-65
+4435,tls,Hybrid service,pqc-only,yes,ML-DSA-65
+4436,tls,Mixed service (PQC-capable),pqc-preferred,yes,ML-DSA-65
+4437,tls,Classical baseline (ECDSA P-256),classical,no,ECDSA P-256
+4438,tls,Classical baseline (RSA-3072),classical,no,RSA-3072
+2222,ssh,PQ-capable SSH,pqc-preferred,yes,ssh-hostkey
+2223,ssh,SSH expected PQC (misconfigured classical),pqc-preferred,yes,ssh-hostkey

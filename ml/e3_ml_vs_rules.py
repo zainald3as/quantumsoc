@@ -23,7 +23,7 @@ DATA, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 SEED = 42
 ATTACKERS = {"192.168.56.101", "10.10.1.66"}
-BENIGN = {"10.10.3.20"}
+BENIGN = {"10.10.3.20", "10.10.3.21", "10.10.3.22"}   # three benign client personas
 PQC_PORTS, PQC_STRICT = {4434, 4435, 4436}, {4434, 4435}
 FAIL_ALERTS = {"handshake_failure", "protocol_version", "illegal_parameter", "decode_error"}
 

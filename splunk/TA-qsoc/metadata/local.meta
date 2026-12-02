@@ -1,0 +1,3 @@
+# share TA-qsoc lookups and parsing with every app (Search & Reporting runs the QSOC alerts)
+[]
+export = system
