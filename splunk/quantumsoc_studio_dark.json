@@ -1,0 +1,619 @@
+{
+  "title": "QuantumSOC — Post-Quantum Operations",
+  "description": "QuantumSOC capstone SOC dashboard (Zain Alda'as & Zahra Ibrahim)",
+  "dataSources": {
+    "ds_pqc_share": {
+      "type": "ds.search",
+      "name": "ds_pqc_share",
+      "options": {
+        "query": "index=qsoc sourcetype=zeek:ssl sensor=dmz established=\"true\"\n| eval p=if(match(curve,\"MLKEM\"),1,0) | stats avg(p) as share | eval share=round(share*100,1)",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_downgrades": {
+      "type": "ds.search",
+      "name": "ds_downgrades",
+      "options": {
+        "query": "index=qsoc sourcetype=zeek:notice sensor=dmz note IN (\"QSOC::PQC_Downgrade\",\"QSOC::SSH_PQC_Downgrade\") p IN (4434,4435,4436,2222,2223) | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_alerts": {
+      "type": "ds.search",
+      "name": "ds_alerts",
+      "options": {
+        "query": "index=_internal sourcetype=scheduler savedsearch_name=\"QSOC-*\" result_count>0 | stats count",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_hndl": {
+      "type": "ds.search",
+      "name": "ds_hndl",
+      "options": {
+        "query": "index=qsoc sensor=dmz (sourcetype=zeek:conn OR sourcetype=zeek:ssl)\n| stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r by uid\n| where kex=\"Classical\" | stats sum(eval(o+r)) as b | eval MB=round(b/1000000,1) | fields MB",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_readiness": {
+      "type": "ds.search",
+      "name": "ds_readiness",
+      "options": {
+        "query": "| savedsearch \"QSOC-E4 Quantum Readiness Score\"\n| table port sig readiness grade downgrades",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_readiness_bar": {
+      "type": "ds.search",
+      "name": "ds_readiness_bar",
+      "options": {
+        "query": "| savedsearch \"QSOC-E4 Quantum Readiness Score\"\n| eval server=port.\" (\".sig.\")\" | table server readiness | sort - readiness",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_kex_time": {
+      "type": "ds.search",
+      "name": "ds_kex_time",
+      "options": {
+        "query": "index=qsoc sourcetype=zeek:ssl sensor=dmz\n| eval kex=case(curve=\"X25519MLKEM768\",\"Hybrid\", match(curve,\"^MLKEM\"),\"Pure ML-KEM\", curve=\"x25519\",\"Classical\", true(),\"Failed / none\")\n| timechart span=15m count by kex",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_alert_time": {
+      "type": "ds.search",
+      "name": "ds_alert_time",
+      "options": {
+        "query": "index=_internal sourcetype=scheduler savedsearch_name=\"QSOC-*\" result_count>0\n| eval id=substr(savedsearch_name,1,7)\n| eval category=case(in(id,\"QSOC-01\",\"QSOC-05\",\"QSOC-06\",\"QSOC-09\",\"QSOC-11\"),\"Downgrade\", in(id,\"QSOC-02\",\"QSOC-07\",\"QSOC-08\"),\"Recon / abuse\", id=\"QSOC-10\",\"HNDL exposure\", true(),\"TLS hygiene\")\n| timechart span=30m count by category",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_server_kex": {
+      "type": "ds.search",
+      "name": "ds_server_kex",
+      "options": {
+        "query": "index=qsoc sourcetype=zeek:ssl sensor=dmz id.resp_p=$sel_port$\n| eval kex=case(curve=\"X25519MLKEM768\",\"Hybrid\", match(curve,\"^MLKEM\"),\"Pure ML-KEM\", curve=\"x25519\",\"Classical\", true(),\"Failed / none\")\n| stats count by kex",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_server_events": {
+      "type": "ds.search",
+      "name": "ds_server_events",
+      "options": {
+        "query": "index=qsoc ((sourcetype=zeek:notice sensor=dmz p=$sel_port$) OR (sourcetype=suricata:eve event_type=alert (src_port=$sel_port$ OR dest_port=$sel_port$)))\n| eval attacker=if(sourcetype=\"suricata:eve\", if(match(dest_ip,\"^10\\.10\\.2\\.\"), src_ip, dest_ip), src)\n| eval detection=coalesce(note, 'alert.signature')\n| stats count as events latest(_time) as last_seen by attacker detection | convert ctime(last_seen) | sort - events",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_attackers": {
+      "type": "ds.search",
+      "name": "ds_attackers",
+      "options": {
+        "query": "index=qsoc ((sourcetype=zeek:notice sensor=dmz) OR (sourcetype=suricata:eve event_type=alert))\n| eval attacker=if(sourcetype=\"suricata:eve\", if(match(dest_ip,\"^10\\.10\\.2\\.\"), src_ip, dest_ip), src)\n| eval detection=coalesce(note, 'alert.signature')\n| stats count as events dc(detection) as detection_types by attacker | sort - events | head 8",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_hndl_server": {
+      "type": "ds.search",
+      "name": "ds_hndl_server",
+      "options": {
+        "query": "index=qsoc sensor=dmz (sourcetype=zeek:conn OR sourcetype=zeek:ssl)\n| stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r values(id.resp_p) as port by uid\n| where kex=\"Classical\" | stats count as sessions sum(eval(o+r)) as bytes by port\n| eval classical_MB=round(bytes/1000000,2) | fields port sessions classical_MB | sort - classical_MB",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    },
+    "ds_outbound": {
+      "type": "ds.search",
+      "name": "ds_outbound",
+      "options": {
+        "query": "index=qsoc sourcetype=zeek:ssl sensor=\"internal-egress\" isnotnull(server_name)\n| stats count as sessions latest(curve) as key_exchange by server_name\n| eval posture=if(match(key_exchange,\"MLKEM\"),\"PQC hybrid\",\"Classical\") | sort posture server_name",
+        "queryParameters": {
+          "earliest": "$global_time.earliest$",
+          "latest": "$global_time.latest$"
+        }
+      }
+    }
+  },
+  "visualizations": {
+    "viz_header": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "Live post-quantum posture, downgrade detection and quantum readiness  ·  Zeek + Suricata + QSOC-01…11",
+        "fontColor": "#9C9C9C",
+        "fontSize": "default"
+      }
+    },
+    "viz_toggle": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "[Light view →](/en-US/app/search/quantumsoc_light)",
+        "fontColor": "#EFEFEF",
+        "fontSize": "large"
+      }
+    },
+    "viz_pqc": {
+      "type": "splunk.singlevalue",
+      "title": "PQC-protected sessions",
+      "dataSources": {
+        "primary": "ds_pqc_share"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "majorColor": "#EFEFEF",
+        "underLabel": "of established DMZ TLS sessions used ML-KEM",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "unit": "%",
+        "unitPosition": "after"
+      }
+    },
+    "viz_dg": {
+      "type": "splunk.singlevalue",
+      "title": "Silent downgrades on PQC servers",
+      "dataSources": {
+        "primary": "ds_downgrades"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "majorColor": "#EFEFEF",
+        "underLabel": "client offered PQC, server chose classical (TLS + SSH)",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off"
+      }
+    },
+    "viz_alerts": {
+      "type": "splunk.singlevalue",
+      "title": "QSOC alert firings",
+      "dataSources": {
+        "primary": "ds_alerts"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "majorColor": "#EFEFEF",
+        "underLabel": "scheduled runs that returned results",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off"
+      }
+    },
+    "viz_hndl": {
+      "type": "splunk.singlevalue",
+      "title": "HNDL exposure",
+      "dataSources": {
+        "primary": "ds_hndl"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "majorColor": "#EFEFEF",
+        "underLabel": "carried over classical key exchange",
+        "trendDisplay": "off",
+        "sparklineDisplay": "off",
+        "unit": "MB",
+        "unitPosition": "after"
+      }
+    },
+    "viz_ready_bar": {
+      "type": "splunk.bar",
+      "title": "Quantum Readiness Score (E4)",
+      "description": "0–100 from observed traffic + certificate inventory",
+      "dataSources": {
+        "primary": "ds_readiness_bar"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "seriesColors": [
+          "#338CED"
+        ],
+        "legendDisplay": "off",
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleText": "Readiness",
+        "yAxisMin": 0,
+        "yAxisMax": 100,
+        "dataValuesDisplay": "all"
+      }
+    },
+    "viz_ready_tbl": {
+      "type": "splunk.table",
+      "title": "Readiness details",
+      "dataSources": {
+        "primary": "ds_readiness"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "Click a server to inspect it below",
+      "eventHandlers": [
+        {
+          "type": "drilldown.setToken",
+          "options": {
+            "tokens": [
+              {
+                "token": "sel_port",
+                "key": "row.port.value"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "viz_kex_time": {
+      "type": "splunk.column",
+      "title": "Key exchange negotiated over time (DMZ)",
+      "dataSources": {
+        "primary": "ds_kex_time"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "stackMode": "stacked",
+        "seriesColorsByField": {
+          "Hybrid": "#338CED",
+          "Pure ML-KEM": "#00A888",
+          "Classical": "#E76624",
+          "Failed / none": "#6B7280"
+        },
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleText": "TLS sessions",
+        "legendPlacement": "top"
+      }
+    },
+    "viz_alert_time": {
+      "type": "splunk.column",
+      "title": "QSOC alert firings by category",
+      "dataSources": {
+        "primary": "ds_alert_time"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "stackMode": "stacked",
+        "seriesColorsByField": {
+          "Downgrade": "#338CED",
+          "Recon / abuse": "#E76624",
+          "HNDL exposure": "#00A888",
+          "TLS hygiene": "#D28E05"
+        },
+        "xAxisTitleVisibility": "hide",
+        "yAxisTitleText": "Alert firings",
+        "legendPlacement": "top"
+      }
+    },
+    "viz_server_title": {
+      "type": "splunk.markdown",
+      "options": {
+        "markdown": "### Server detail — port $sel_port$\nPick a server in the readiness table or the dropdown above.",
+        "fontColor": "#EFEFEF"
+      }
+    },
+    "viz_server_kex": {
+      "type": "splunk.pie",
+      "title": "Key exchange on this server",
+      "dataSources": {
+        "primary": "ds_server_kex"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "seriesColorsByField": {
+          "Hybrid": "#338CED",
+          "Pure ML-KEM": "#00A888",
+          "Classical": "#E76624",
+          "Failed / none": "#6B7280"
+        },
+        "showDonutHole": true,
+        "labelDisplay": "valuesAndPercentage"
+      }
+    },
+    "viz_server_events": {
+      "type": "splunk.table",
+      "title": "Detections on this server",
+      "dataSources": {
+        "primary": "ds_server_events"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "count": 10,
+        "showInternalFields": false
+      }
+    },
+    "viz_attackers": {
+      "type": "splunk.table",
+      "title": "Top attacking sources",
+      "dataSources": {
+        "primary": "ds_attackers"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "count": 10,
+        "showInternalFields": false
+      }
+    },
+    "viz_hndl_srv": {
+      "type": "splunk.table",
+      "title": "HNDL exposure by server",
+      "dataSources": {
+        "primary": "ds_hndl_server"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "Classical sessions and data volume"
+    },
+    "viz_outbound": {
+      "type": "splunk.table",
+      "title": "Outbound posture — real websites",
+      "dataSources": {
+        "primary": "ds_outbound"
+      },
+      "options": {
+        "backgroundColor": "#171E2C",
+        "count": 10,
+        "showInternalFields": false
+      },
+      "description": "Egress sensor, internal clients"
+    }
+  },
+  "inputs": {
+    "input_time": {
+      "type": "input.timerange",
+      "title": "Time range",
+      "options": {
+        "token": "global_time",
+        "defaultValue": "-24h@h,now"
+      }
+    },
+    "input_server": {
+      "type": "input.dropdown",
+      "title": "Server",
+      "options": {
+        "token": "sel_port",
+        "defaultValue": "4436",
+        "items": [
+          {
+            "label": "4435 – Hybrid",
+            "value": "4435"
+          },
+          {
+            "label": "4434 – Pure ML-KEM",
+            "value": "4434"
+          },
+          {
+            "label": "4436 – Mixed",
+            "value": "4436"
+          },
+          {
+            "label": "4433 – RSA-2048",
+            "value": "4433"
+          },
+          {
+            "label": "4437 – ECDSA P-256",
+            "value": "4437"
+          },
+          {
+            "label": "4438 – RSA-3072",
+            "value": "4438"
+          }
+        ]
+      }
+    }
+  },
+  "defaults": {
+    "dataSources": {
+      "ds.search": {
+        "options": {
+          "queryParameters": {
+            "earliest": "$global_time.earliest$",
+            "latest": "$global_time.latest$"
+          }
+        }
+      }
+    }
+  },
+  "layout": {
+    "type": "absolute",
+    "options": {
+      "width": 1440,
+      "height": 1685,
+      "display": "auto-scale",
+      "backgroundColor": "#0F1420"
+    },
+    "structure": [
+      {
+        "item": "viz_header",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 20,
+          "w": 1150,
+          "h": 50
+        }
+      },
+      {
+        "item": "viz_toggle",
+        "type": "block",
+        "position": {
+          "x": 1210,
+          "y": 15,
+          "w": 210,
+          "h": 55
+        }
+      },
+      {
+        "item": "viz_pqc",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 90,
+          "w": 340,
+          "h": 140
+        }
+      },
+      {
+        "item": "viz_dg",
+        "type": "block",
+        "position": {
+          "x": 380,
+          "y": 90,
+          "w": 340,
+          "h": 140
+        }
+      },
+      {
+        "item": "viz_alerts",
+        "type": "block",
+        "position": {
+          "x": 740,
+          "y": 90,
+          "w": 340,
+          "h": 140
+        }
+      },
+      {
+        "item": "viz_hndl",
+        "type": "block",
+        "position": {
+          "x": 1100,
+          "y": 90,
+          "w": 320,
+          "h": 140
+        }
+      },
+      {
+        "item": "viz_ready_bar",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 250,
+          "w": 640,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_ready_tbl",
+        "type": "block",
+        "position": {
+          "x": 680,
+          "y": 250,
+          "w": 740,
+          "h": 330
+        }
+      },
+      {
+        "item": "viz_kex_time",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 600,
+          "w": 700,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_alert_time",
+        "type": "block",
+        "position": {
+          "x": 740,
+          "y": 600,
+          "w": 680,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_server_title",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 940,
+          "w": 1400,
+          "h": 60
+        }
+      },
+      {
+        "item": "viz_server_kex",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 1005,
+          "w": 460,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_server_events",
+        "type": "block",
+        "position": {
+          "x": 500,
+          "y": 1005,
+          "w": 920,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_attackers",
+        "type": "block",
+        "position": {
+          "x": 20,
+          "y": 1345,
+          "w": 460,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_hndl_srv",
+        "type": "block",
+        "position": {
+          "x": 500,
+          "y": 1345,
+          "w": 440,
+          "h": 320
+        }
+      },
+      {
+        "item": "viz_outbound",
+        "type": "block",
+        "position": {
+          "x": 960,
+          "y": 1345,
+          "w": 460,
+          "h": 320
+        }
+      }
+    ],
+    "globalInputs": [
+      "input_time",
+      "input_server"
+    ]
+  }
+}

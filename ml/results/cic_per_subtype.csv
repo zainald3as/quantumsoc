@@ -1,0 +1,13 @@
+subtype,rows,IsolationForest,RandomForest,QSOC_rules
+baseline_normal,7000,0.009,0.0181,0.0
+data_exfil,105,0.0095,1.0,1.0
+gray_mimicry,88,0.0,1.0,1.0
+high_jitter_classic,86,0.0465,1.0,0.0
+high_latency,105,0.1714,1.0,0.0
+high_loss,87,0.0115,0.1379,0.0
+hybrid_pki,93,0.0,0.043,0.0
+kem_mismatch,119,0.0084,1.0,1.0
+malformed_keyshare,2,1.0,1.0,1.0
+pqc_over_tls12,115,0.0348,1.0,1.0
+raf_alg_mismatch,101,0.0198,1.0,1.0
+raf_downgrade_overt,101,0.0,1.0,0.0

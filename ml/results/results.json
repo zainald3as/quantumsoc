@@ -1,0 +1,93 @@
+{
+  "lab": {
+    "rows": 52164,
+    "benign": 2988,
+    "attack": 49176,
+    "IsolationForest": {
+      "TP": 931,
+      "FP": 16,
+      "FN": 48245,
+      "TN": 1180,
+      "recall": 0.0189,
+      "FPR": 0.0134,
+      "precision": 0.9831,
+      "F1": 0.0371,
+      "AUC": 0.9606
+    },
+    "RandomForest": {
+      "TP": 48524,
+      "FP": 0,
+      "FN": 1,
+      "TN": 776,
+      "recall": 1.0,
+      "FPR": 0.0,
+      "precision": 1.0,
+      "F1": 1.0,
+      "AUC": 1.0
+    },
+    "RandomForest_conn_only": {
+      "TP": 48489,
+      "FP": 0,
+      "FN": 36,
+      "TN": 776,
+      "recall": 0.9993,
+      "FPR": 0.0,
+      "precision": 1.0,
+      "F1": 0.9996,
+      "AUC": 1.0
+    },
+    "QSOC_rules": {
+      "TP": 47094,
+      "FP": 0,
+      "FN": 2082,
+      "TN": 1196,
+      "recall": 0.9577,
+      "FPR": 0.0,
+      "precision": 1.0,
+      "F1": 0.9784,
+      "AUC": 0.9788
+    },
+    "notes": "benign traffic = one scripted internal client; attacker-other rows (connectivity checks) are excluded from training but kept in testing"
+  },
+  "cic": {
+    "rows": 40010,
+    "test_rows": 8002,
+    "IsolationForest": {
+      "TP": 33,
+      "FP": 63,
+      "FN": 969,
+      "TN": 6937,
+      "recall": 0.0329,
+      "FPR": 0.009,
+      "precision": 0.3438,
+      "F1": 0.0601,
+      "AUC": 0.8566
+    },
+    "RandomForest": {
+      "TP": 838,
+      "FP": 127,
+      "FN": 164,
+      "TN": 6873,
+      "recall": 0.8363,
+      "FPR": 0.0181,
+      "precision": 0.8684,
+      "F1": 0.8521,
+      "AUC": 0.9833
+    },
+    "QSOC_rules": {
+      "TP": 530,
+      "FP": 0,
+      "FN": 472,
+      "TN": 7000,
+      "recall": 0.5289,
+      "FPR": 0.0,
+      "precision": 1.0,
+      "F1": 0.6919,
+      "AUC": 0.7645
+    },
+    "note_0x11ec": {
+      "rows_with_X25519MLKEM768_codepoint": 500,
+      "share_labelled_anomaly": 1.0
+    }
+  }
+}

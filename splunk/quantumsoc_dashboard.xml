@@ -1,0 +1,130 @@
+<form version="1.1" theme="light">
+  <label>QuantumSOC - Post-Quantum Operations</label>
+  <description>Live PQC posture, downgrade detection and quantum readiness for the QuantumSOC testbed (Zeek, Suricata, QSOC alerts).</description>
+  <fieldset submitButton="false">
+    <input type="time" token="tr">
+      <label>Time range</label>
+      <default><earliest>-24h@h</earliest><latest>now</latest></default>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <title>PQC-protected sessions (DMZ)</title>
+      <single>
+        <search><query><![CDATA[index=qsoc sourcetype=zeek:ssl sensor=dmz established="true"
+| eval p=if(match(curve,"MLKEM"),1,0) | stats avg(p) as share | eval share=round(share*100,1)]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="unit">%</option>
+        <option name="underLabel">of established TLS sessions used ML-KEM</option>
+      </single>
+    </panel>
+    <panel>
+      <title>Silent downgrades detected</title>
+      <single>
+        <search><query><![CDATA[index=qsoc sourcetype=zeek:notice sensor=dmz note IN ("QSOC::PQC_Downgrade","QSOC::SSH_PQC_Downgrade") | stats count]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="underLabel">client offered PQC, server chose classical (TLS + SSH)</option>
+      </single>
+    </panel>
+    <panel>
+      <title>QSOC alert firings</title>
+      <single>
+        <search><query><![CDATA[index=_internal sourcetype=scheduler savedsearch_name="QSOC-*" result_count>0 | stats count]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="underLabel">scheduled runs that returned results</option>
+      </single>
+    </panel>
+    <panel>
+      <title>HNDL exposure</title>
+      <single>
+        <search><query><![CDATA[index=qsoc sensor=dmz (sourcetype=zeek:conn OR sourcetype=zeek:ssl)
+| stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r by uid
+| where kex="Classical" | stats sum(eval(o+r)) as b | eval MB=round(b/1000000,1) | fields MB]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="unit">MB</option>
+        <option name="underLabel">carried over classical key exchange (harvest-now-decrypt-later)</option>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Quantum Readiness Score per server (E4)</title>
+      <table>
+        <search><query><![CDATA[| savedsearch "QSOC-E4 Quantum Readiness Score"
+| table port sig sessions hybrid_sessions pqc_sessions downgrades readiness grade]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="drilldown">none</option>
+        <format type="color" field="readiness">
+          <colorPalette type="list">[#B6D5F8,#84B9F3,#338CED,#1757AC]</colorPalette>
+          <scale type="threshold">30,60,85</scale>
+        </format>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Key exchange negotiated over time (DMZ)</title>
+      <chart>
+        <search><query><![CDATA[index=qsoc sourcetype=zeek:ssl sensor=dmz
+| eval kex=case(curve="X25519MLKEM768","Hybrid", match(curve,"^MLKEM"),"Pure ML-KEM", curve="x25519","Classical", true(),"Failed / none")
+| timechart span=15m count by kex]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.fieldColors">{"Hybrid":"#1757AC","Pure ML-KEM":"#6AABF1","Classical":"#D95F02","Failed / none":"#9C9C9C"}</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="charting.axisTitleY.text">TLS sessions</option>
+      </chart>
+    </panel>
+    <panel>
+      <title>QSOC alert firings over time</title>
+      <chart>
+        <search><query><![CDATA[index=_internal sourcetype=scheduler savedsearch_name="QSOC-*" result_count>0
+| eval alert=mvindex(split(savedsearch_name," "),0) | timechart span=30m count by alert]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.axisTitleX.visibility">collapsed</option>
+        <option name="charting.axisTitleY.text">alert firings</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <title>Classical (HNDL-exposed) data by server</title>
+      <table>
+        <search><query><![CDATA[index=qsoc sensor=dmz (sourcetype=zeek:conn OR sourcetype=zeek:ssl)
+| stats values(kex_type) as kex sum(orig_bytes) as o sum(resp_bytes) as r values(id.resp_p) as port by uid
+| where kex="Classical" | stats count as sessions sum(eval(o+r)) as bytes by port
+| eval classical_MB=round(bytes/1000000,2) | fields port sessions classical_MB | sort - classical_MB]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Top attacking sources (all QSOC detections)</title>
+      <table>
+        <search><query><![CDATA[index=qsoc ((sourcetype=zeek:notice sensor=dmz) OR (sourcetype=suricata:eve event_type=alert))
+| eval attacker=if(sourcetype="suricata:eve", if(match(dest_ip,"^10\.10\.2\."), src_ip, dest_ip), src)
+| eval detection=coalesce(note, 'alert.signature')
+| stats count as events dc(detection) as detection_types values(detection) as detections by attacker | sort - events | head 10]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+    <panel>
+      <title>Outbound posture: real websites (egress sensor)</title>
+      <table>
+        <search><query><![CDATA[index=qsoc sourcetype=zeek:ssl sensor="internal-egress" isnotnull(server_name)
+| stats count as sessions latest(curve) as key_exchange by server_name
+| eval posture=if(match(key_exchange,"MLKEM"),"PQC hybrid","Classical") | sort posture server_name]]></query>
+          <earliest>$tr.earliest$</earliest><latest>$tr.latest$</latest></search>
+        <option name="drilldown">none</option>
+      </table>
+    </panel>
+  </row>
+</form>
