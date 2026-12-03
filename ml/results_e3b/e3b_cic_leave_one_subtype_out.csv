@@ -1,0 +1,12 @@
+subtype,test_rows,seen_recall,unseen_recall
+data_exfil,105,1.0,1.0
+gray_mimicry,88,1.0,1.0
+high_jitter_classic,86,1.0,0.0
+high_latency,105,1.0,1.0
+high_loss,87,0.14,0.0
+hybrid_pki,93,0.052,0.0
+kem_mismatch,119,1.0,1.0
+malformed_keyshare,2,1.0,1.0
+pqc_over_tls12,115,1.0,1.0
+raf_alg_mismatch,101,1.0,1.0
+raf_downgrade_overt,101,1.0,0.21

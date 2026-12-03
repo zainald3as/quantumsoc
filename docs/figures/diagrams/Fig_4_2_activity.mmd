@@ -1,0 +1,23 @@
+flowchart TD
+    S([Splunk alert fires<br/>QSOC-05 / 09 / 11]):::start --> W[Webhook to SOAR-lite<br/>with source IP]
+    W --> C[Open or update case<br/>severity, MITRE, analyst hint]
+    C --> AO{Source<br/>network?}
+    AO -- "Internal<br/>10.10.3.0/24" --> H[Hold<br/>202 · needs-analyst]:::warn
+    AO -- "Protected host<br/>or unknown" --> RF[Refuse<br/>403 · needs-analyst]:::warn
+    AO -- "External<br/>BLOCKABLE" --> DR[Insert DROP rule<br/>200 · contained]:::ok
+    DR --> UB[Auto-remove after 300 s<br/>pending-review]
+    H --> AN
+    RF --> AN
+    UB --> AN
+    AN[/SOC analyst reviews case/]:::human
+    AN --> D{Malicious?}
+    D -- Yes --> MB[Block or fix<br/>server config]:::ok
+    D -- No --> FP[Mark false<br/>positive]
+    MB --> E([Close case]):::start
+    FP --> E
+
+    classDef default fill:#FFFFFF,stroke:#1F3A5F,stroke-width:2px,color:#000000
+    classDef start fill:#1F3A5F,stroke:#14263F,color:#FFFFFF
+    classDef ok fill:#E3F1E6,stroke:#2E7D32,stroke-width:2px,color:#000000
+    classDef warn fill:#FFF4D6,stroke:#C9A227,stroke-width:2px,color:#000000
+    classDef human fill:#EDE7F6,stroke:#5E35B1,stroke-width:2px,color:#000000

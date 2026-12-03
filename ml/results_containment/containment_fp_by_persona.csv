@@ -1,0 +1,4 @@
+source,persona,connections,hours,would_be_blocked_windows,any_QSOC_alert_connections
+10.10.3.20,Scripted mixed client,5328,8.6,3,17
+10.10.3.21,Office / browser-like,389,1.2,0,0
+10.10.3.22,Legacy classical-only,349,1.2,0,45

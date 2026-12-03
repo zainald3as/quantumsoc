@@ -1,0 +1,17 @@
+rule,contains,population,connections,firing_connections,alert_windows,sources
+QSOC-01,False,benign,6066,22,14,2
+QSOC-01,False,attack (labelled),54119,126,10,1
+QSOC-05,True,benign,6066,0,0,0
+QSOC-05,True,attack (labelled),54119,38,3,1
+QSOC-06,False,benign,6066,0,0,0
+QSOC-06,False,attack (labelled),54119,6468,8,2
+Suricata-1000004..7,False,benign,6066,20,12,1
+Suricata-1000004..7,False,attack (labelled),54119,144,10,1
+QSOC-07,False,benign,6066,26,2,1
+QSOC-07,False,attack (labelled),54119,165,8,1
+QSOC-08,False,benign,6066,0,0,0
+QSOC-08,False,attack (labelled),54119,53769,3,1
+QSOC-09,True,benign,6066,15,3,1
+QSOC-09,True,attack (labelled),54119,51,6,1
+QSOC-10,False,benign,6066,0,0,0
+QSOC-10,False,attack (labelled),54119,1,1,1

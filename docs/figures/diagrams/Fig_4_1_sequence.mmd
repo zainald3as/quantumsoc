@@ -1,0 +1,43 @@
+sequenceDiagram
+    autonumber
+    participant K as Kali attacker<br/>192.168.56.101
+    participant F as Edge firewall<br/>(iptables)
+    participant S as TLS server<br/>:4436
+    participant Z as Zeek +<br/>Suricata
+    participant P as Splunk SIEM<br/>(via forwarder)
+    participant R as SOAR-lite
+    participant A as SOC analyst
+
+    rect rgb(253, 236, 234)
+    Note over K,S: Attack A10: silent downgrade
+    K->>F: ClientHello<br/>(PQC supported,<br/>x25519 key share)
+    F->>S: DNAT to<br/>10.10.2.10
+    S-->>K: ServerHello: x25519<br/>(no error)
+    end
+
+    rect rgb(232, 241, 251)
+    Note over Z,P: Detection
+    Note over Z: Offered ≠<br/>negotiated
+    Z->>P: PQC_Downgrade<br/>notice + alert
+    Note over P: QSOC-05<br/>fires
+    end
+
+    rect rgb(234, 246, 236)
+    Note over P,R: Automated response
+    P->>R: Webhook<br/>(src IP)
+    Note over R: Open case,<br/>check policy
+    alt External source (BLOCKABLE)
+        R->>F: DROP rule for src
+        R-->>P: 200 blocked<br/>(contained)
+    else Internal source (ANALYST_ONLY)
+        R-->>P: 202 held<br/>(needs analyst)
+    end
+    K-xF: Further attempts dropped
+    end
+
+    rect rgb(245, 240, 250)
+    Note over P,A: Review
+    R->>P: Case events
+    A->>P: Review case
+    R->>F: Remove rule after 300 s
+    end

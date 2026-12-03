@@ -3,3 +3,8 @@
 # Python bytecode
 __pycache__/
 *.pyc
+
+# never commit: data share, scratch outputs, temp files
+share/
+Claude outputs/
+ml/results_e3b/_e3tmp/

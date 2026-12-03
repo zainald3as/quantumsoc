@@ -10,7 +10,8 @@ removes the rule again after BLOCK_SECONDS. Every action is written as one JSON 
 Case management (v2): every alert opens or updates a case in ~/qsoc-logs/soar/cases.log
 (sourcetype qsoc:case). Repeats of the same alert for the same attacker within CASE_WINDOW join the
 open case. Lifecycle: open -> contained (blocked) -> pending-review (auto-released), or
-needs-analyst when the IP may not be blocked. QSOC_DRYRUN=1 skips iptables (for testing).
+needs-analyst when the IP may not be blocked (protected host) or is an internal user (10.10.3.0/24:
+analyst approval required, review point D). QSOC_DRYRUN=1 skips iptables (for testing).
 
 Run on the VM:  sudo nohup python3 /vagrant/soar/qsoc_soar.py > /dev/null 2>&1 &
 """
@@ -31,7 +32,8 @@ PLAYBOOK = {   # alert prefix -> (severity, MITRE ATT&CK, what the analyst shoul
 TARGET_FIELDS = ("dst", "dest_ip", "id.resp_h")
 PORT_FIELDS = ("p", "id.resp_p", "dport", "port", "dest_port")
 DEFAULT_TARGET = os.environ.get("QSOC_DEFAULT_TARGET", "10.10.2.10")   # QSOC-09 results carry only the port
-BLOCKABLE = [ipaddress.ip_network(n) for n in ("10.10.1.0/24", "10.10.3.0/24", "192.168.56.0/24")]
+BLOCKABLE = [ipaddress.ip_network(n) for n in ("10.10.1.0/24", "192.168.56.0/24")]   # external attacker networks: automatic block
+ANALYST_ONLY = [ipaddress.ip_network(n) for n in ("10.10.3.0/24",)]   # internal users: case opened, analyst approves any block
 NEVER = {ipaddress.ip_address(a) for a in ("192.168.56.1", "192.168.56.10", "10.10.2.10", "10.10.3.1", "10.10.1.1")}
 FIELDS = ("src", "attacker", "id.orig_h", "src_ip")
 active, lock = {}, threading.Lock()
@@ -121,6 +123,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400, "no valid IP")
         with lock:
             case, new = open_or_update_case(str(ip), alert, result)
+        if any(ip in n for n in ANALYST_ONLY) and ip not in NEVER:
+            log(action="held_for_analyst", ip=str(ip), alert=alert, reason="internal user network: no automatic block")
+            with lock:
+                if case["status"] == "open":
+                    case["status"] = "needs-analyst"
+                    case_event(case, "containment_held", reason="internal user network: analyst approval required before blocking")
+            return self.reply(202, "held for analyst approval")
         if ip in NEVER or not any(ip in n for n in BLOCKABLE):
             log(action="refused", ip=str(ip), alert=alert, reason="outside blockable networks or protected host")
             with lock:

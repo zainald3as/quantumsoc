@@ -238,7 +238,6 @@ for a, (title, yy, s_if, s_rf, rl) in zip(ax, [
     for name, s, col in [("Isolation Forest", s_if, "#2a6fdb"), ("Random Forest", s_rf, "#1b9e77")]:
         fpr, tpr, _ = roc_curve(yy, s); a.plot(fpr, tpr, color=col, label=f"{name} (AUC {roc_auc_score(yy, s):.3f})")
     mm = metrics(yy, rl); a.scatter([mm["FPR"]], [mm["recall"]], color="#d95f02", zorder=5, label="QSOC rules")
-    a.axvline(0.167, ls=":", color="grey"); a.text(0.175, 0.05, "Roy et al. FPR 16.7%", color="grey", fontsize=8)
     a.plot([0, 1], [0, 1], ls="--", color="#bbbbbb", lw=0.8)
     a.set_title(title); a.set_xlabel("False positive rate"); a.set_ylabel("True positive rate"); a.legend(loc="lower right", fontsize=8)
 plt.tight_layout(); plt.savefig(os.path.join(OUT, "e3_roc.png"), dpi=160)

@@ -1,0 +1,240 @@
+{
+  "summary": [
+    {
+      "protocol": "G grouped",
+      "variant": "all features",
+      "runs": 10,
+      "recall": 0.9529,
+      "recall_95CI": "0.937-0.969",
+      "FPR": 0.0038,
+      "FPR_95CI": "0.002-0.006",
+      "F1": 0.9742,
+      "F1_95CI": "0.966-0.983",
+      "AUC": 0.9995,
+      "AUC_95CI": "0.999-1.000"
+    },
+    {
+      "protocol": "G grouped",
+      "variant": "per-connection only",
+      "runs": 10,
+      "recall": 0.9583,
+      "recall_95CI": "0.938-0.977",
+      "FPR": 0.004,
+      "FPR_95CI": "0.001-0.008",
+      "F1": 0.9769,
+      "F1_95CI": "0.966-0.987",
+      "AUC": 0.9991,
+      "AUC_95CI": "0.998-1.000"
+    },
+    {
+      "protocol": "R random",
+      "variant": "all features",
+      "runs": 10,
+      "recall": 1.0,
+      "recall_95CI": "1.000-1.000",
+      "FPR": 0.0037,
+      "FPR_95CI": "0.002-0.006",
+      "F1": 0.9985,
+      "F1_95CI": "0.998-0.999",
+      "AUC": 1.0,
+      "AUC_95CI": "1.000-1.000"
+    },
+    {
+      "protocol": "R random",
+      "variant": "per-connection only",
+      "runs": 10,
+      "recall": 1.0,
+      "recall_95CI": "1.000-1.000",
+      "FPR": 0.0068,
+      "FPR_95CI": "0.004-0.010",
+      "F1": 0.9971,
+      "F1_95CI": "0.996-0.998",
+      "AUC": 0.9999,
+      "AUC_95CI": "1.000-1.000"
+    },
+    {
+      "protocol": "T temporal",
+      "variant": "all features",
+      "runs": 1,
+      "recall": 0.9654,
+      "recall_95CI": "-",
+      "FPR": 0.0183,
+      "FPR_95CI": "-",
+      "F1": 0.9752,
+      "F1_95CI": "-",
+      "AUC": 0.9973,
+      "AUC_95CI": "-"
+    },
+    {
+      "protocol": "T temporal",
+      "variant": "per-connection only",
+      "runs": 1,
+      "recall": 0.9973,
+      "recall_95CI": "-",
+      "FPR": 0.0333,
+      "FPR_95CI": "-",
+      "F1": 0.9855,
+      "F1_95CI": "-",
+      "AUC": 0.9907,
+      "AUC_95CI": "-"
+    },
+    {
+      "protocol": "L leave-one-attack-out",
+      "variant": "all features",
+      "runs": 10,
+      "recall": 0.7163,
+      "recall_95CI": "0.660-0.774",
+      "FPR": 0.005,
+      "FPR_95CI": "0.002-0.009",
+      "F1": NaN,
+      "F1_95CI": NaN,
+      "AUC": NaN,
+      "AUC_95CI": NaN
+    },
+    {
+      "protocol": "L leave-one-attack-out",
+      "variant": "per-connection only",
+      "runs": 10,
+      "recall": 0.6968,
+      "recall_95CI": "0.633-0.758",
+      "FPR": 0.0052,
+      "FPR_95CI": "0.002-0.010",
+      "F1": NaN,
+      "F1_95CI": NaN,
+      "AUC": NaN,
+      "AUC_95CI": NaN
+    }
+  ],
+  "rules_per_technique": {
+    "A1": 1.0,
+    "A10": 1.0,
+    "A2": 1.0,
+    "A3": 1.0,
+    "A4": 1.0,
+    "A5": 0.103,
+    "A6": 1.0,
+    "A7": 0.986,
+    "A8": 1.0,
+    "benign": 0.01
+  },
+  "class_balance": [
+    {
+      "technique": "A3",
+      "rows": 53769,
+      "episodes": 7
+    },
+    {
+      "technique": "benign",
+      "rows": 6066,
+      "episodes": 71
+    },
+    {
+      "technique": "A2",
+      "rows": 80,
+      "episodes": 2
+    },
+    {
+      "technique": "A7",
+      "rows": 69,
+      "episodes": 26
+    },
+    {
+      "technique": "A5",
+      "rows": 68,
+      "episodes": 2
+    },
+    {
+      "technique": "A4",
+      "rows": 54,
+      "episodes": 2
+    },
+    {
+      "technique": "A10",
+      "rows": 48,
+      "episodes": 2
+    },
+    {
+      "technique": "A1",
+      "rows": 20,
+      "episodes": 1
+    },
+    {
+      "technique": "A8",
+      "rows": 10,
+      "episodes": 9
+    },
+    {
+      "technique": "A6",
+      "rows": 1,
+      "episodes": 1
+    }
+  ],
+  "cic": [
+    {
+      "subtype": "data_exfil",
+      "test_rows": 105,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "gray_mimicry",
+      "test_rows": 88,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "high_jitter_classic",
+      "test_rows": 86,
+      "seen_recall": 1.0,
+      "unseen_recall": 0.0
+    },
+    {
+      "subtype": "high_latency",
+      "test_rows": 105,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "high_loss",
+      "test_rows": 87,
+      "seen_recall": 0.14,
+      "unseen_recall": 0.0
+    },
+    {
+      "subtype": "hybrid_pki",
+      "test_rows": 93,
+      "seen_recall": 0.052,
+      "unseen_recall": 0.0
+    },
+    {
+      "subtype": "kem_mismatch",
+      "test_rows": 119,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "malformed_keyshare",
+      "test_rows": 2,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "pqc_over_tls12",
+      "test_rows": 115,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "raf_alg_mismatch",
+      "test_rows": 101,
+      "seen_recall": 1.0,
+      "unseen_recall": 1.0
+    },
+    {
+      "subtype": "raf_downgrade_overt",
+      "test_rows": 101,
+      "seen_recall": 1.0,
+      "unseen_recall": 0.21
+    }
+  ]
+}

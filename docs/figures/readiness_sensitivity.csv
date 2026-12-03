@@ -1,0 +1,9 @@
+port,server,base_score,min_score,max_score,base_rank,rank_range,grade_changes,base_grade,equal_weights,hybrid_eq_pure
+4435,"Hybrid, ML-DSA-65",100,100.0,100.0,1,1-1,0,Quantum-ready,100.0,100.0
+4434,"Pure ML-KEM, ML-DSA-65",95,93.4,96.4,2,2-2,0,Quantum-ready,96.9,100.0
+4440,"nginx tuple list, ECDSA",88,82.4,92.2,3,3-3,0,Transitioning,85.0,88.0
+4436,"Mixed, ML-DSA-65",75,64.3,83.3,4,4-4,0,Transitioning,75.0,75.0
+4439,"nginx colon list, ECDSA",63,52.6,72.9,5,5-5,21,Transitioning,60.0,63.0
+4437,"Classical, ECDSA P-256",23,16.0,31.1,6,6-6,3,Quantum-vulnerable,35.0,23.0
+4438,"Classical, RSA-3072",23,16.0,31.1,6,6-6,3,Quantum-vulnerable,35.0,23.0
+4433,"Classical, RSA-2048",20,14.0,27.3,7,7-7,0,Quantum-vulnerable,31.2,20.0

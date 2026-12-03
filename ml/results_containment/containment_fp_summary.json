@@ -1,0 +1,6 @@
+{
+  "containment_alert_windows_on_attackers": 13,
+  "containment_alert_windows_on_benign": 3,
+  "benign_connections": 6066,
+  "benign_hours": 8.6
+}
